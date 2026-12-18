@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CCSOMO program dashboard</title>
+<meta name="robots" content="noindex">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<style>
+:root{--color-fg:#1f2328;--color-fg-muted:#59636e;--color-bg:#fff;--color-panel:#f6f8fa;--color-border-line:#d1d9e0;--font-anthropic-sans:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--font-anthropic-serif:Georgia,"Times New Roman",serif;--cds-font-size-caption:.8rem;--cds-font-size-body:1rem;--cds-font-size-heading:1.25rem;--cds-font-size-title:1.9rem;--cds-font-weight-medium:600;--cds-gap-xs:4px;--cds-gap-sm:8px;--cds-gap-md:16px;--cds-gap-lg:24px;--cds-gap-xl:36px;--cds-pad-sm:8px;--cds-pad-lg:20px;--cds-radius:10px;--cds-surface-popover:#fff;--cds-border:#d1d9e0;--cds-shadow-popover:0 4px 14px rgba(0,0,0,.15);--cds-text-secondary:#59636e;--cds-chart-axis:#8c959f}
+@media (prefers-color-scheme:dark){:root{--color-fg:#e6edf3;--color-fg-muted:#9198a1;--color-bg:#0d1117;--color-panel:#161b22;--color-border-line:#30363d;--cds-surface-popover:#1c2128;--cds-border:#30363d;--cds-text-secondary:#9198a1}}
+body{margin:0;padding:20px;background:var(--color-bg);color:var(--color-fg);font-family:var(--font-anthropic-sans)}
+</style>
+<style>
+.h-hero{background:linear-gradient(135deg,#17324d 0%,#2f6690 55%,#d9822b 130%);color:#fff;border-radius:16px;padding:28px 24px 24px;margin-bottom:var(--cds-gap-lg)}
+.h-hero h1{color:#fff;margin:0 0 6px}
+.h-hero .h-take{color:rgba(255,255,255,.88);max-width:760px}
+.h-hero .h-sub{color:rgba(255,255,255,.7);margin:0}
+.h-hero .h-kpis{margin-top:var(--cds-gap-lg)}
+.h-hero .h-card{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.25);color:#fff}
+.h-hero .h-kpi-l{color:rgba(255,255,255,.8)}
+.h-hero .h-kpi-n{font-size:2.1rem;line-height:1.1}
+.h-ring{width:64px;height:64px;float:right;margin:-4px 0 0 8px}
+.h-three{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:var(--cds-gap-md)}
+.h-donut{position:relative;min-height:240px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.h-donut svg{display:block;overflow:visible}
+.h-donut .tip{position:absolute;left:50%;top:0;transform:translateX(-50%);background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);color:var(--cds-text-secondary);font-size:var(--cds-font-size-caption);padding:4px 8px;border-radius:6px;pointer-events:none;white-space:nowrap;max-width:95%;overflow:hidden;text-overflow:ellipsis}
+.h-legend{list-style:none;margin:0;padding:0;width:100%;display:flex;flex-direction:column;gap:5px;font-size:var(--cds-font-size-caption)}
+.h-legend li{display:grid;grid-template-columns:12px 1fr auto;gap:8px;align-items:center}
+.h-legend .sw{width:12px;height:12px;border-radius:3px}
+.h-legend .v{font-variant-numeric:tabular-nums;font-weight:var(--cds-font-weight-medium)}
+.h-bar .fill{background-image:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.28))}
+.h-det{margin-top:var(--cds-gap-xl)}
+.h-det>summary{cursor:pointer;font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);padding:var(--cds-pad-sm) 0}
+.h-sec{display:flex;align-items:center;gap:10px}
+.h-sec:before{content:"";width:6px;height:22px;border-radius:3px;background:linear-gradient(#2f6690,#d9822b)}
+</style>
+<style>
+.h-wrap{max-width:1100px;margin:0 auto;font-family:var(--font-anthropic-sans);color:var(--color-fg)}
+.h-wrap h1{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);margin:0 0 var(--cds-gap-xs)}
+.h-wrap h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:var(--cds-gap-xl) 0 var(--cds-gap-sm)}
+.h-wrap h3{font-size:var(--cds-font-size-body);font-weight:var(--cds-font-weight-medium);margin:var(--cds-gap-lg) 0 var(--cds-gap-xs)}
+.h-take{font-size:var(--cds-font-size-body);color:var(--color-fg-muted);margin:0 0 var(--cds-gap-md)}
+.h-sub{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin:0 0 var(--cds-gap-sm)}
+.h-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--cds-gap-md)}
+.h-card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg)}
+.h-kpi-n{font-family:var(--font-anthropic-serif);font-size:var(--cds-font-size-title);font-variant-numeric:tabular-nums;min-height:1.3em}
+.h-kpi-l{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.h-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:var(--cds-gap-md)}
+.h-scroll{overflow-x:auto}
+.h-tall{max-height:360px;overflow-y:auto}
+.h-wrap table{border-collapse:collapse;width:100%;font-size:var(--cds-font-size-caption);font-variant-numeric:tabular-nums}
+.h-wrap th,.h-wrap td{padding:6px 8px;border-bottom:1px solid var(--color-border-line);text-align:left;vertical-align:top}
+.h-wrap th{color:var(--color-fg-muted);font-weight:var(--cds-font-weight-medium);position:sticky;top:0;background:var(--color-panel)}
+.h-wrap td.n,.h-wrap th.n{text-align:right;white-space:nowrap}
+.h-bars{display:flex;flex-direction:column;gap:8px;min-height:60px}
+.h-bar{display:grid;grid-template-columns:minmax(90px,38%) 1fr auto;gap:8px;align-items:center;font-size:var(--cds-font-size-caption)}
+.h-bar .lab{overflow-wrap:anywhere}
+.h-bar .trk{background:var(--color-border-line);border-radius:3px;height:12px;overflow:hidden}
+.h-bar .fill{height:100%;border-radius:3px}
+.h-bar .val{font-variant-numeric:tabular-nums;min-width:4.5em;text-align:right}
+.h-msg{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
+@media (max-width:520px){.h-bar{grid-template-columns:1fr auto}.h-bar .trk{grid-column:1 / -1;order:3}}
+.h-num{display:inline-block;min-width:1.6em;padding:1px 7px;margin-right:8px;border-radius:999px;background:#17324d;color:#fff;font-size:.78rem;font-weight:600;text-align:center;vertical-align:1px}
+.h-hero .h-num{background:#fff;color:#17324d}
+.h-kpi-title{color:#fff;font-weight:600;margin-top:var(--cds-gap-lg)}
+</style>
+</head><body>
+<div class="h-wrap">
+<div class="h-hero">
+<h1 id="top">CCSOMO program dashboard, 2026 to date</h1>
+<p class="h-take" id="takeaway"><span data-draw="take">—</span></p>
+<p class="h-sub">Counts and dollars only, no client-level data. HMIS covers 1/1/2026 to 12/17/2026; CaseWorthy numbers are Dec 17, 2026 snapshots. Counts under 5 show as "&lt;5".</p>
+<div class="h-kpi-title"><span class="h-num">1</span> Headline numbers</div>
+<div class="h-kpis" id="kpis">
+  <div class="h-card"><div class="h-kpi-n dash-skeleton" data-draw="k_clients" data-source="programs" data-field="clients" data-where="group=All%20programs">—</div><div class="h-kpi-l">Unique clients in HMIS programs</div></div>
+  <div class="h-card"><div class="h-kpi-n dash-skeleton" data-draw="k_hh" data-source="programs" data-field="households" data-where="group=All%20programs">—</div><div class="h-kpi-l">Households</div></div>
+  <div class="h-card"><div class="h-kpi-n dash-skeleton" data-draw="k_spend" data-source="spend_total">—</div><div class="h-kpi-l">Direct assistance paid</div></div>
+  <div class="h-card"><div data-draw="ring" class="h-ring"></div><div class="h-kpi-n dash-skeleton" data-draw="k_rate" data-source="exit_rates" data-field="rate" data-where="group=All%20programs">—</div><div class="h-kpi-l">Leavers with a successful exit</div></div>
+  <div class="h-card"><div class="h-kpi-n dash-skeleton" data-draw="k_cw" data-source="cw_active_total">—</div><div class="h-kpi-l">Active CaseWorthy enrollments</div></div>
+</div>
+</div>
+
+<h2 class="h-sec" id="overview">Where the money and people go</h2>
+<div class="h-three">
+  <div class="h-card" id="pie-spend" data-embeddable><h3><span class="h-num">2</span>Assistance paid by funder</h3><div class="h-donut" data-draw="d_spend" data-source="spend_by_group">—</div></div>
+  <div class="h-card" id="pie-clients" data-embeddable><h3><span class="h-num">3</span>Clients by HMIS program</h3><div class="h-donut" data-draw="d_clients" data-source="programs">—</div></div>
+  <div class="h-card" id="pie-status" data-embeddable><h3><span class="h-num">4</span>Enrollment status</h3><div class="h-donut" data-draw="d_status" data-source="status_split">—</div></div>
+</div>
+
+<h2 class="h-sec" id="story">How people came in and how they left</h2>
+<div class="h-three">
+  <div class="h-card" id="pie-prior" data-embeddable><h3><span class="h-num">5</span>Living situation at entry, SSVF Rapid Re-Housing</h3><div class="h-donut" data-draw="d_prior" data-source="prior_living">—</div></div>
+  <div class="h-card" id="pie-ami" data-embeddable><h3><span class="h-num">6</span>Household income, SSVF Rapid Re-Housing</h3><div class="h-donut" data-draw="d_ami" data-source="ami">—</div></div>
+  <div class="h-card" id="rate-bars" data-embeddable><h3><span class="h-num">7</span>Successful exits, share of leavers</h3><div class="h-bars" data-draw="b_rate2" data-source="exit_rates">—</div></div>
+</div>
+
+<h2 class="h-sec" id="cwviz">CaseWorthy snapshot</h2>
+<div class="h-three">
+  <div class="h-card" id="pie-cw" data-embeddable><h3><span class="h-num">8</span>Active enrollments by area</h3><div class="h-donut" data-draw="d_cw" data-source="cw_by_area">—</div></div>
+  <div class="h-card" id="pie-pend" data-embeddable><h3><span class="h-num">9</span>Pending assessments by age</h3><div class="h-donut" data-draw="d_pend" data-source="pending_bands">—</div></div>
+</div>
+
+<h2 class="h-sec" id="countysec">Clients by county (CaseWorthy, all programs)</h2>
+<div class="h-two">
+  <div class="h-card" id="county-map" data-embeddable><h3><span class="h-num">14</span>Unique clients by county</h3><div class="h-donut" data-draw="cmap" data-source="counties">—</div><p class="h-sub">Circle size is clients per county; county centers are approximate. Counties with under 5 clients are grouped in the list and not drawn.</p></div>
+  <div class="h-card" id="county-list" data-embeddable><h3><span class="h-num">15</span>Clients and services by county</h3><div class="h-scroll h-tall"><table data-source="counties" data-row-key="county"><thead><tr><th data-field="county">County</th><th class="n" data-field="clients">Clients</th><th class="n" data-field="services">Services</th></tr></thead><tbody data-draw="t_counties"></tbody></table></div><p class="h-sub" style="margin-top:8px">Some clients appear in more than one county, so rows add to more than the report's 403 unique clients and 592 services.</p></div>
+</div>
+
+<h2 class="h-sec" id="cwsvc">Services logged in CaseWorthy (Jan 1 to Dec 18, 2026)</h2>
+<div class="h-three">
+  <div class="h-card" id="pie-cwsvc" data-embeddable><h3><span class="h-num">18</span>Dollar-formatted services by program</h3><div class="h-donut" data-draw="d_cwsvc" data-source="cw_services">—</div></div>
+  <div class="h-card" id="bars-cwtypes" data-embeddable><h3><span class="h-num">19</span>Most-logged service types (entries)</h3><div class="h-bars" data-draw="b_cwtypes" data-source="cw_service_types">—</div></div>
+  <div class="h-card" id="cwsvc-table" data-embeddable><h3><span class="h-num">20</span>Program service summary</h3><div class="h-scroll h-tall"><table data-source="cw_services" data-row-key="program"><thead><tr><th data-field="program">Program</th><th class="n" data-field="entries">Entries</th><th class="n" data-field="clients">Clients</th><th class="n" data-field="households">House- holds</th><th class="n" data-field="dollars">Dollars</th></tr></thead><tbody data-draw="t_cwsvc"></tbody></table></div><p class="h-sub" style="margin-top:8px">Dollars count only services whose total is shown as currency, so they are a minimum. They do not match the HMIS spend above, which covers a different report and basis. Counts under 5 are hidden. Programs starting with Z are closed or prior-year and are combined into one row.</p></div>
+</div>
+
+<h2 class="h-sec" id="mapsec">Regional offices</h2>
+<div class="h-card" id="map-card" data-embeddable><h3><span class="h-num">21</span>Assistance paid by office region</h3><div class="h-donut" data-draw="map" data-source="map_offices">—</div></div>
+
+<details class="h-det"><summary>All detail tables and charts</summary>
+<h2 id="money">Money paid out (HMIS)</h2>
+<div class="h-two">
+  <div class="h-card" id="spend-chart" data-embeddable><h3><span class="h-num">22</span>Assistance by project</h3><div class="h-bars" data-draw="b_spend" data-source="spend">—</div></div>
+  <div class="h-card" id="spend-types" data-embeddable><h3><span class="h-num">23</span>Assistance by type</h3>
+    <div class="h-scroll h-tall"><table data-source="spend_types" data-row-key="group,type"><thead><tr><th data-field="group">Funder</th><th data-field="type">Type</th><th class="n" data-field="amount">Amount</th></tr></thead><tbody data-draw="t_spend_types"></tbody></table></div></div>
+</div>
+
+<h2 id="served">Who was served (HMIS)</h2>
+<div class="h-card" id="programs" data-embeddable><div class="h-scroll"><table data-source="programs" data-row-key="group"><thead><tr><th data-field="group">Program</th><th class="n" data-field="enrollments">Enroll- ments</th><th class="n" data-field="clients">Clients</th><th class="n" data-field="households">House- holds</th><th class="n" data-field="hh_with_children">With children</th><th class="n" data-field="veterans">Veterans</th><th class="n" data-field="chronic_hh">Chronic HH</th><th class="n" data-field="disabling">Disabling condition</th></tr></thead><tbody data-draw="t_programs"></tbody></table></div></div>
+<div class="h-two" style="margin-top:var(--cds-gap-md)">
+  <div class="h-card" id="prior" data-embeddable><h3><span class="h-num">25</span><span class="h-num">24</span>Where people lived before enrolling</h3><div class="h-scroll h-tall"><table data-source="prior_living" data-row-key="group,situation"><thead><tr><th data-field="group">Program</th><th data-field="situation">Situation</th><th class="n" data-field="count">Clients</th></tr></thead><tbody data-draw="t_prior"></tbody></table></div></div>
+  <div class="h-card" id="ami" data-embeddable><h3><span class="h-num">26</span>Household income, % of area median</h3><div class="h-scroll h-tall"><table data-source="ami" data-row-key="group,band"><thead><tr><th data-field="group">Program</th><th data-field="band">Band</th><th class="n" data-field="households">Households</th></tr></thead><tbody data-draw="t_ami"></tbody></table></div></div>
+</div>
+
+<h2 id="outcomes">Exits and outcomes (HMIS)</h2>
+<div class="h-two">
+  <div class="h-card" id="exits" data-embeddable><h3><span class="h-num">27</span>Exit destinations</h3><div class="h-scroll h-tall"><table data-source="exits" data-row-key="group,destination"><thead><tr><th data-field="group">Program</th><th data-field="destination">Destination</th><th class="n" data-field="count">Leavers</th></tr></thead><tbody data-draw="t_exits"></tbody></table></div></div>
+</div>
+<div class="h-card" id="changes" data-embeddable style="margin-top:var(--cds-gap-md)"><h3><span class="h-num">28</span>Income and insurance, entry to exit (leavers)</h3><div class="h-scroll"><table data-source="outcomes" data-row-key="group"><thead><tr><th data-field="group">Program</th><th class="n" data-field="leavers">Leavers</th><th class="n" data-field="income_known">Income known</th><th class="n" data-field="income_up">Income up</th><th class="n" data-field="income_same">Same</th><th class="n" data-field="income_down">Down</th><th class="n" data-field="insurance_known">Insurance known</th><th class="n" data-field="insured_at_entry">Insured at entry</th><th class="n" data-field="insured_at_exit">Insured at exit</th></tr></thead><tbody data-draw="t_outcomes"></tbody></table></div></div>
+<div class="h-card" id="movein" data-embeddable style="margin-top:var(--cds-gap-md)"><h3><span class="h-num">29</span>Days from enrollment to move-in</h3><div class="h-scroll"><table data-source="move_in" data-row-key="group"><thead><tr><th data-field="group">Program</th><th class="n" data-field="enrollments_moved_in">Moved in</th><th class="n" data-field="median_days">Median days</th><th class="n" data-field="p25_days">25th percentile</th><th class="n" data-field="p75_days">75th percentile</th></tr></thead><tbody data-draw="t_movein"></tbody></table></div></div>
+
+<h2 id="services">Services and referrals (HMIS)</h2>
+<div class="h-two">
+  <div class="h-card" id="svc" data-embeddable><h3><span class="h-num">30</span>Services provided</h3><div class="h-scroll h-tall"><table data-source="services" data-row-key="group,service"><thead><tr><th data-field="group">Program</th><th data-field="service">Service</th><th class="n" data-field="count">Count</th></tr></thead><tbody data-draw="t_services"></tbody></table></div></div>
+  <div class="h-card" id="refs" data-embeddable><h3><span class="h-num">31</span>Referrals</h3><div class="h-scroll"><table data-source="referrals" data-row-key="source,outcome"><thead><tr><th data-field="source">Source</th><th data-field="outcome">Outcome</th><th class="n" data-field="records">Records</th><th class="n" data-field="households">Households</th></tr></thead><tbody data-draw="t_referrals"></tbody></table></div></div>
+</div>
+
+<h2 id="cw">CaseWorthy snapshot, Dec 17, 2026</h2>
+<div class="h-two">
+  <div class="h-card" id="cw-active" data-embeddable><h3><span class="h-num">32</span>Active clients by program</h3><div class="h-bars" data-draw="b_cw" data-source="cw_programs">—</div></div>
+  <div class="h-card" id="cw-served" data-embeddable><h3><span class="h-num">33</span>Unique clients served in 2026</h3><div class="h-scroll"><table data-source="cw_served" data-row-key="area"><thead><tr><th data-field="area">Area</th><th class="n" data-field="unique_clients">Clients</th><th data-field="confidence">Confidence</th><th data-field="note">Note</th></tr></thead><tbody data-draw="t_cw_served"></tbody></table></div></div>
+</div>
+<div class="h-card" id="cw-programs" data-embeddable style="margin-top:var(--cds-gap-md)"><h3><span class="h-num">34</span>Enrollments by program</h3><div class="h-scroll"><table data-source="cw_programs" data-row-key="program"><thead><tr><th data-field="program">Program</th><th data-field="area">Area</th><th class="n" data-field="active">Active</th><th class="n" data-field="pending">Pending</th><th class="n" data-field="new_dec">New in Dec</th><th class="n" data-field="exited_dec">Exited in Dec</th><th class="n" data-field="avg_days_active">Avg days active</th></tr></thead><tbody data-draw="t_cw_programs"></tbody></table></div></div>
+<div class="h-two" style="margin-top:var(--cds-gap-md)">
+  <div class="h-card" id="cw-pending" data-embeddable><h3><span class="h-num">35</span>Assessments pending, by age</h3><div class="h-scroll"><table data-source="cw_pending" data-row-key="program"><thead><tr><th data-field="program">Program</th><th class="n" data-field="pending">Pending</th><th class="n" data-field="over_30_days">Over 30 days</th><th class="n" data-field="over_90_days">Over 90 days</th></tr></thead><tbody data-draw="t_cw_pending"></tbody></table></div></div>
+</div>
+
+</details></div>
+<p class="h-sub" style="max-width:1100px;margin:var(--cds-gap-lg) auto 0" id="asof"></p>
+<script src="data.js"></script>
+<script>
+const dash=(function(){const calcs={},draws=[],cache={};
+ const api={colors:['#2f6690','#d9822b','#3a9d8f','#8e5ea2','#c8553d','#6b9a3a'],
+  data(id){ if(id in cache) return cache[id]; let r;
+    if(calcs[id]){ const ins=calcs[id].inputs.map(i=>{const d=api.data(i);return d.data}); r={status:'ok',data:calcs[id].fn(...ins)}; }
+    else if(window.DATA&&window.DATA[id]) r={status:'ok',data:window.DATA[id]}; else r={status:'missing',data:[]};
+    return cache[id]=r; },
+  calc(id,o){calcs[id]=o;}, loader(){},
+  draw(name,fn){ if(typeof fn==='function') draws.push([name,fn]); },
+  onData(fn){fn();}, params(){return {};}, setParams(){}, resetParams(){}, setLink(){}, refresh(){},
+  _run(){ draws.forEach(([n,f])=>document.querySelectorAll('[data-draw="'+n+'"]').forEach(el=>{try{f(el)}catch(e){console.error(n,e)}})); }};
+ return api;})();
+</script>
+<script>
+
+const fN = d3.format(',');
+const fM = d3.format('$,.2f');
+const fMs = d3.format('$.3s');
+const enc = (s) => encodeURIComponent(s).replace(/%20/g, '%20');
+const num = (v) => (v === null || v === undefined || v === '' ? null : +v);
+const ok = (id) => { const d = dash.data(id); return d.status === 'ok' ? d.data : null; };
+const gOK = (d) => d.status === 'ok';
+
+dash.calc('spend_total', {
+  inputs: ['spend'], title: 'Total direct assistance',
+  description: 'Sum of assistance paid across all HMIS projects',
+  fn: (spend) => d3.sum(spend, (r) => +r.amount)
+});
+dash.calc('exit_rates', {
+  inputs: ['programs'], title: 'Successful exit rate',
+  description: 'Successful exits divided by successful plus negative exits, in percent',
+  fn: (programs) => programs.filter((r) => num(r.successful) !== null && num(r.negative) !== null && (+r.successful + +r.negative) > 0)
+    .map((r) => ({ group: r.group, successful: +r.successful, negative: +r.negative, rate: Math.round(1000 * +r.successful / (+r.successful + +r.negative)) / 10 }))
+});
+dash.calc('cw_active_total', {
+  inputs: ['cw_programs'], title: 'Active CaseWorthy enrollments',
+  description: 'Sum of active enrollments across CaseWorthy programs',
+  fn: (cw_programs) => d3.sum(cw_programs, (r) => +r.active)
+});
+
+function setKpi(name, fn) {
+  dash.draw(name, (el) => {
+    const id = el.getAttribute('data-source');
+    const d = dash.data(id);
+    if (d.status === 'loading') { el.textContent = '—'; return; }
+    el.classList.remove('dash-skeleton');
+    if (d.status !== 'ok') { el.textContent = '—'; return; }
+    el.textContent = fn(d.data);
+  });
+}
+const allRow = (rows) => rows.find((r) => r.group === 'All programs');
+setKpi('k_clients', (rows) => fN(+allRow(rows).clients));
+setKpi('k_hh', (rows) => fN(+allRow(rows).households));
+setKpi('k_spend', (v) => fMs(v).replace('G', 'B'));
+setKpi('k_rate', (rows) => { const r = rows.find((x) => x.group === 'All programs'); return r ? r.rate + '%' : '—'; });
+setKpi('k_cw', (v) => fN(v));
+
+dash.draw('take', (el) => {
+  const p = ok('programs'), s = ok('spend_total') !== null ? dash.data('spend_total').data : null, r = ok('exit_rates'), c = dash.data('cw_active_total');
+  if (!p || s === null || !r || c.status !== 'ok') { el.textContent = '—'; return; }
+  const a = allRow(p), rr = r.find((x) => x.group === 'All programs');
+  el.textContent = `HMIS programs served ${fN(+a.clients)} clients in ${fN(+a.households)} households this year and paid ${fM(s)} in direct assistance; ${rr ? rr.rate + '%' : 'n/a'} of leavers exited successfully. CaseWorthy shows ${fN(c.data)} active enrollments.`;
+});
+
+function cell(tr, text, cls) { const td = document.createElement('td'); td.textContent = text; if (cls) td.className = cls; tr.appendChild(td); }
+function msg(el, cols, text) { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = cols; td.className = 'h-msg'; td.textContent = text; tr.appendChild(td); el.replaceChildren(tr); }
+function tableDraw(name, id, cols, nullText) {
+  dash.draw(name, (el) => {
+    const d = dash.data(id);
+    if (d.status === 'loading') { msg(el, cols.length, 'Loading…'); return; }
+    if (d.status === 'error') { msg(el, cols.length, 'This table could not be loaded.'); return; }
+    if (d.status !== 'ok') { msg(el, cols.length, '—'); return; }
+    const frag = document.createDocumentFragment();
+    d.data.forEach((r) => {
+      const tr = document.createElement('tr');
+      cols.forEach((c) => {
+        const v = r[c.f];
+        const empty = v === null || v === undefined || v === '';
+        let t;
+        if (empty) t = nullText || '—';
+        else if (c.k === 'int') t = fN(+v);
+        else if (c.k === 'money') t = fM(+v);
+        else t = String(v);
+        cell(tr, t, c.k ? 'n' : '');
+      });
+      frag.appendChild(tr);
+    });
+    el.replaceChildren(frag);
+  });
+}
+const T = (f) => ({ f }), I = (f) => ({ f, k: 'int' }), M = (f) => ({ f, k: 'money' });
+tableDraw('t_spend_types', 'spend_types', [T('group'), T('type'), M('amount')]);
+tableDraw('t_programs', 'programs', [T('group'), I('enrollments'), I('clients'), I('households'), I('hh_with_children'), I('veterans'), I('chronic_hh'), I('disabling')], '<5');
+tableDraw('t_prior', 'prior_living', [T('group'), T('situation'), I('count')], '<5');
+tableDraw('t_ami', 'ami', [T('group'), T('band'), I('households')], '<5');
+tableDraw('t_exits', 'exits', [T('group'), T('destination'), I('count')], '<5');
+tableDraw('t_outcomes', 'outcomes', [T('group'), I('leavers'), I('income_known'), I('income_up'), I('income_same'), I('income_down'), I('insurance_known'), I('insured_at_entry'), I('insured_at_exit')], '<5');
+tableDraw('t_movein', 'move_in', [T('group'), I('enrollments_moved_in'), I('median_days'), I('p25_days'), I('p75_days')], '<5');
+tableDraw('t_services', 'services', [T('group'), T('service'), I('count')], '<5');
+tableDraw('t_referrals', 'referrals', [T('source'), T('outcome'), I('records'), I('households')], '<5');
+tableDraw('t_cw_served', 'cw_served', [T('area'), I('unique_clients'), T('confidence'), T('note')]);
+tableDraw('t_cw_programs', 'cw_programs', [T('program'), T('area'), I('active'), I('pending'), I('new_dec'), I('exited_dec'), I('avg_days_active')]);
+tableDraw('t_cw_pending', 'cw_pending', [T('program'), I('pending'), I('over_30_days'), I('over_90_days')]);
+tableDraw('t_cw_accounts', 'cw_accounts', [T('account'), M('cash_balance'), M('available_balance')]);
+tableDraw('t_cw_births', 'cw_births', [T('category'), I('count'), T('basis')], 'not captured');
+tableDraw('t_notes', 'notes', [T('topic'), T('detail')]);
+
+function barsDraw(name, id, o) {
+  dash.draw(name, (el) => {
+    const d = dash.data(id);
+    if (d.status === 'loading') { el.textContent = 'Loading…'; el.className = 'h-bars h-msg'; return; }
+    el.className = 'h-bars';
+    if (d.status === 'error') { el.textContent = 'This chart could not be loaded.'; return; }
+    if (d.status !== 'ok') { el.textContent = '—'; return; }
+    const rows = d.data.filter(o.filter || (() => true));
+    const max = d3.max(rows, (r) => +r[o.field]) || 1;
+    const frag = document.createDocumentFragment();
+    rows.forEach((r, i) => {
+      const row = document.createElement('div'); row.className = 'h-bar';
+      const lab = document.createElement('span'); lab.className = 'lab'; lab.textContent = o.label(r);
+      const trk = document.createElement('span'); trk.className = 'trk';
+      const fill = document.createElement('span'); fill.className = 'fill';
+      fill.style.width = (100 * (+r[o.field]) / (o.max || max)) + '%';
+      fill.style.background = dash.colors[0];
+      trk.appendChild(fill);
+      const val = document.createElement('span'); val.className = 'val';
+      val.textContent = o.fmt(+r[o.field]);
+      val.setAttribute('data-source', id); val.setAttribute('data-field', o.field);
+      val.setAttribute('data-where', o.keys.map((k) => k + '=' + enc(r[k])).join('&'));
+      row.append(lab, trk, val);
+      frag.appendChild(row);
+    });
+    el.replaceChildren(frag);
+  });
+}
+barsDraw('b_spend', 'spend', { field: 'amount', keys: ['project'], label: (r) => r.project, fmt: fM });
+barsDraw('b_rate', 'exit_rates', { field: 'rate', keys: ['group'], label: (r) => r.group, fmt: (v) => v + '%', max: 100, filter: (r) => r.group !== 'All programs' });
+barsDraw('b_cw', 'cw_programs', { field: 'active', keys: ['program'], label: (r) => r.program, fmt: fN });
+
+dash.calc('spend_by_group', {
+  inputs: ['spend'], title: 'Assistance by funder',
+  description: 'Direct assistance summed by funder group',
+  fn: (spend) => Array.from(d3.rollup(spend, (v) => d3.sum(v, (r) => +r.amount), (r) => r.group), ([group, amount]) => ({ group, amount: Math.round(amount * 100) / 100 }))
+});
+dash.calc('status_split', {
+  inputs: ['programs'], title: 'Enrollment status',
+  description: 'All-program enrollments by exit status, from the program counts',
+  fn: (programs) => { const a = programs.find((r) => r.group === 'All programs'); return a ? [
+    { status: 'Successful exit', count: +a.successful }, { status: 'Negative exit', count: +a.negative }, { status: 'Still enrolled or excluded', count: +a.still_enrolled_or_excluded }] : []; }
+});
+dash.calc('cw_by_area', {
+  inputs: ['cw_programs'], title: 'Active enrollments by area',
+  description: 'CaseWorthy active enrollments summed by program area',
+  fn: (cw_programs) => Array.from(d3.rollup(cw_programs, (v) => d3.sum(v, (r) => +r.active), (r) => r.area), ([area, active]) => ({ area, active }))
+});
+dash.calc('pending_bands', {
+  inputs: ['cw_pending'], title: 'Pending assessments by age',
+  description: 'Pending enrollments split into under 30, 30 to 90 and over 90 days',
+  fn: (p) => { const t = d3.sum(p, (r) => +r.pending), o30 = d3.sum(p, (r) => +r.over_30_days), o90 = d3.sum(p, (r) => +r.over_90_days);
+    return [{ band: 'Under 30 days', count: t - o30 }, { band: '30 to 90 days', count: o30 - o90 }, { band: 'Over 90 days', count: o90 }]; }
+});
+const palette = ['#2f6690', '#d9822b', '#3a9d8f', '#8e5ea2', '#c8553d', '#6b9a3a', '#e0b13a', '#7a8794'];
+function donutDraw(name, id, o) {
+  dash.draw(name, (el) => {
+    const d = dash.data(id);
+    if (d.status === 'loading') { el.textContent = 'Loading…'; return; }
+    if (d.status === 'error') { el.textContent = 'This chart could not be loaded.'; return; }
+    if (d.status !== 'ok') { el.textContent = '—'; return; }
+    const rows = d.data.filter(o.filter || (() => true)).map((r) => ({ r, v: num(r[o.field]) || 0, nul: num(r[o.field]) === null }));
+    const size = Math.max(140, Math.min(el.clientWidth || 220, 220));
+    const R = size / 2, pie = d3.pie().sort(null).value((x) => x.v).padAngle(0.015)(rows);
+    const arc = d3.arc().innerRadius(R * 0.58).outerRadius(R - 2).cornerRadius(3);
+    const total = d3.sum(rows, (x) => x.v);
+    el.replaceChildren();
+    const svg = d3.select(el).append('svg').attr('width', size).attr('height', size).attr('viewBox', [-R, -R, size, size]).attr('role', 'img')
+      .attr('aria-label', o.aria + ': ' + rows.map((x) => o.label(x.r) + ' ' + (x.nul ? 'under 5' : o.fmt(x.v))).join(', '));
+    const tip = d3.select(el).append('div').attr('class', 'tip').style('display', 'none');
+    svg.selectAll('path').data(pie).join('path').attr('d', arc).style('fill', (x, i) => palette[i % palette.length])
+      .style('stroke', 'var(--color-panel)').style('stroke-width', 1)
+      .on('mousemove mouseover', function (ev, x) { d3.select(this).style('opacity', 0.8);
+        tip.style('display', 'block').text(o.label(x.data.r) + ': ' + (x.data.nul ? '<5' : o.fmt(x.data.v)) + (total ? ' (' + Math.round(100 * x.data.v / total) + '%)' : '')); })
+      .on('mouseout', function () { d3.select(this).style('opacity', 1); tip.style('display', 'none'); });
+    svg.append('text').attr('text-anchor', 'middle').attr('dy', '0.35em').style('fill', 'var(--cds-text-secondary)').style('font-size', '12px').text(o.center || '');
+    const ul = d3.select(el).append('ul').attr('class', 'h-legend');
+    rows.forEach((x, i) => {
+      const li = ul.append('li');
+      li.append('span').attr('class', 'sw').style('background', palette[i % palette.length]);
+      li.append('span').text(o.label(x.r));
+      li.append('span').attr('class', 'v').attr('data-source', id).attr('data-field', o.field)
+        .attr('data-where', o.keys.map((k) => k + '=' + enc(x.r[k])).join('&')).text(x.nul ? '<5' : o.fmt(x.v));
+    });
+  });
+}
+donutDraw('d_spend', 'spend_by_group', { field: 'amount', keys: ['group'], label: (r) => r.group, fmt: fM, aria: 'Assistance paid by funder', center: 'paid' });
+donutDraw('d_clients', 'programs', { field: 'clients', keys: ['group'], label: (r) => r.group, fmt: fN, aria: 'Clients by program', center: 'clients', filter: (r) => r.group !== 'All programs' });
+donutDraw('d_status', 'status_split', { field: 'count', keys: ['status'], label: (r) => r.status, fmt: fN, aria: 'Enrollments by exit status', center: 'enrollments' });
+donutDraw('d_prior', 'prior_living', { field: 'count', keys: ['group', 'situation'], label: (r) => r.situation, fmt: fN, aria: 'Living situation at entry', center: 'clients', filter: (r) => r.group === 'SSVF Rapid Re-Housing' });
+donutDraw('d_ami', 'ami', { field: 'households', keys: ['group', 'band'], label: (r) => r.band + ' of median', fmt: fN, aria: 'Households by income band', center: 'households', filter: (r) => r.group === 'SSVF Rapid Re-Housing' });
+donutDraw('d_cw', 'cw_by_area', { field: 'active', keys: ['area'], label: (r) => r.area, fmt: fN, aria: 'Active enrollments by area', center: 'active' });
+donutDraw('d_pend', 'pending_bands', { field: 'count', keys: ['band'], label: (r) => r.band, fmt: fN, aria: 'Pending assessments by age', center: 'pending' });
+donutDraw('d_birth', 'cw_births', { field: 'count', keys: ['category'], label: (r) => r.category, fmt: fN, aria: 'Births by weight group', center: 'births', filter: (r) => r.category !== 'Births recorded' && r.category !== 'Losses' });
+barsDraw('b_rate2', 'exit_rates', { field: 'rate', keys: ['group'], label: (r) => r.group, fmt: (v) => v + '%', max: 100, filter: (r) => r.group !== 'All programs' });
+dash.draw('ring', (el) => {
+  const d = dash.data('exit_rates');
+  el.replaceChildren();
+  if (d.status !== 'ok') return;
+  const a = d.data.find((r) => r.group === 'All programs'); if (!a) return;
+  const arc = d3.arc().innerRadius(24).outerRadius(30).cornerRadius(4);
+  const svg = d3.select(el).append('svg').attr('width', 64).attr('height', 64).attr('viewBox', [-32, -32, 64, 64]).attr('role', 'img').attr('aria-label', 'Successful exit rate ' + a.rate + ' percent');
+  svg.append('path').attr('d', arc({ startAngle: 0, endAngle: 2 * Math.PI })).style('fill', 'rgba(255,255,255,.25)');
+  svg.append('path').attr('d', arc({ startAngle: 0, endAngle: 2 * Math.PI * a.rate / 100 })).style('fill', '#fff');
+});
+
+const MO = [[-95.77,40.58],[-91.73,40.61],[-91.42,40.38],[-91.50,39.90],[-91.36,39.71],[-91.05,39.44],[-90.70,39.05],[-90.18,38.90],[-90.18,38.63],[-90.05,37.97],[-89.52,37.31],[-89.15,37.02],[-89.52,36.50],[-89.70,36.00],[-90.37,36.00],[-90.15,36.50],[-94.62,36.50],[-94.62,37.00],[-94.62,39.10],[-94.85,39.77],[-95.30,40.00],[-95.77,40.58]];
+const OFFICES = [
+  { office: 'Cape Girardeau', lon: -89.52, lat: 37.31, key: 'Cape' },
+  { office: 'Ellington', lon: -90.97, lat: 37.24, key: 'Ellington' },
+  { office: 'Joplin', lon: -94.51, lat: 37.08, key: 'Joplin' },
+  { office: 'Poplar Bluff', lon: -90.39, lat: 36.76, key: 'Poplar Bluff' },
+  { office: 'Springfield', lon: -93.29, lat: 37.21, key: 'Springfield' }
+];
+dash.calc('map_offices', {
+  inputs: ['spend', 'cw_programs'], title: 'Regional office figures',
+  description: 'Assistance paid by projects named for an office, and CaseWorthy active enrollments in programs named for an office. Offices with no named project show blank.',
+  fn: (spend, cw) => {
+    const paid = (k) => { const m = spend.filter((r) => r.project.includes('(' + k + ')')); return m.length ? Math.round(100 * d3.sum(m, (r) => +r.amount)) / 100 : null; };
+    const act = (re) => { const m = cw.filter((r) => re.test(r.program)); return m.length ? d3.sum(m, (r) => +r.active) : null; };
+    return [
+      { office: 'Cape Girardeau', paid: null, lifehouse_active: act(/^LH Residential Cape/), veterans_active: null },
+      { office: 'Ellington', paid: null, lifehouse_active: null, veterans_active: null },
+      { office: 'Joplin', paid: paid('Joplin') === null ? null : Math.round(100 * (d3.sum(spend.filter((r) => r.project.includes('(Joplin)')), (r) => +r.amount))) / 100, lifehouse_active: null, veterans_active: act(/^SSVF Joplin/) },
+      { office: 'Poplar Bluff', paid: null, lifehouse_active: null, veterans_active: null },
+      { office: 'Springfield', paid: paid('Springfield'), lifehouse_active: act(/^LH Residential Springfield/), veterans_active: null }
+    ];
+  }
+});
+dash.draw('map', (el) => {
+  const d = dash.data('map_offices');
+  if (d.status === 'loading') { el.textContent = 'Loading…'; return; }
+  if (d.status === 'error') { el.textContent = 'This map could not be loaded.'; return; }
+  if (d.status !== 'ok') { el.textContent = '—'; return; }
+  const w = Math.max(280, Math.min(el.clientWidth || 640, 760)), h = Math.round(w * 0.62);
+  const poly = { type: 'Feature', geometry: { type: 'Polygon', coordinates: [MO] } };
+  const proj = d3.geoMercator().fitExtent([[12, 12], [w - 12, h - 12]], poly);
+  const path = d3.geoPath(proj);
+  const rows = d.data;
+  const maxPaid = d3.max(rows, (r) => +r.paid || 0) || 1;
+  const rad = d3.scaleSqrt().domain([0, maxPaid]).range([0, Math.min(46, w / 9)]);
+  el.replaceChildren();
+  const svg = d3.select(el).append('svg').attr('width', w).attr('height', h).attr('viewBox', [0, 0, w, h]).attr('role', 'img')
+    .attr('aria-label', 'Map of Missouri with regional offices. Circle size shows assistance paid by projects named for each office.');
+  svg.append('path').attr('d', path(poly)).style('fill', 'var(--color-border-line)').style('opacity', 0.55).style('stroke', 'var(--cds-chart-axis)').style('stroke-width', 1.2);
+  const tip = d3.select(el).append('div').attr('class', 'tip').style('display', 'none');
+  OFFICES.forEach((o, i) => {
+    const r = rows.find((x) => x.office === o.office) || {};
+    const [x, y] = proj([o.lon, o.lat]);
+    const hasPaid = r.paid !== null && r.paid !== undefined && r.paid !== '';
+    const g = svg.append('g');
+    if (hasPaid) g.append('circle').attr('cx', x).attr('cy', y).attr('r', Math.max(6, rad(+r.paid))).style('fill', '#d9822b').style('opacity', 0.55).style('stroke', '#d9822b');
+    g.append('circle').attr('cx', x).attr('cy', y).attr('r', 5).style('fill', hasPaid ? '#17324d' : 'var(--color-panel)').style('stroke', '#17324d').style('stroke-width', 2);
+    g.append('text').attr('x', x).attr('y', y + (hasPaid ? Math.max(6, rad(+r.paid)) + 14 : 18)).attr('text-anchor', 'middle').style('font-size', '12px').style('fill', 'var(--color-fg)').text(o.office);
+    g.style('cursor', 'default').on('mouseover mousemove', () => {
+      const parts = [o.office];
+      parts.push(hasPaid ? fM(+r.paid) + ' paid' : 'no regional assistance data');
+      if (r.lifehouse_active !== null && r.lifehouse_active !== undefined && r.lifehouse_active !== '') parts.push(r.lifehouse_active + ' LifeHouse residents');
+      if (r.veterans_active !== null && r.veterans_active !== undefined && r.veterans_active !== '') parts.push(r.veterans_active + ' SSVF active');
+      tip.style('display', 'block').text(parts.join(' · '));
+    }).on('mouseout', () => tip.style('display', 'none'));
+  });
+  const ul = d3.select(el).append('ul').attr('class', 'h-legend');
+  rows.forEach((r) => {
+    const li = ul.append('li').style('grid-template-columns', '1fr auto auto auto').style('gap', '14px');
+    li.append('span').text(r.office);
+    ['paid', 'lifehouse_active', 'veterans_active'].forEach((f) => {
+      const v = r[f], empty = v === null || v === undefined || v === '';
+      const s = li.append('span').attr('class', 'v').text(empty ? '—' : (f === 'paid' ? fM(+v) : fN(+v)));
+      s.attr('data-source', 'map_offices').attr('data-field', f).attr('data-where', 'office=' + enc(r.office));
+    });
+  });
+  d3.select(el).append('p').attr('class', 'h-sub').style('width', '100%')
+    .text('Columns: assistance paid, LifeHouse residential active, SSVF active. "—" means no project or program is named for that office. Balance-of-State and MHTF Central and South projects are not tied to one office, so they are not on the map.');
+});
+
+tableDraw('t_counties', 'counties', [T('county'), I('clients'), I('services')], '—');
+tableDraw('t_lhv', 'lh_visits', [T('appointment'), I('visits'), I('clients')], '<5');
+donutDraw('d_lhv', 'lh_visits', { field: 'visits', keys: ['appointment'], label: (r) => r.appointment, fmt: fN, aria: 'Appointments by type', center: 'visits' });
+dash.draw('cmap', (el) => {
+  const d = dash.data('counties');
+  if (d.status === 'loading') { el.textContent = 'Loading…'; return; }
+  if (d.status === 'error') { el.textContent = 'This map could not be loaded.'; return; }
+  if (d.status !== 'ok') { el.textContent = '—'; return; }
+  const w = Math.max(280, Math.min(el.clientWidth || 520, 640)), h = Math.round(w * 0.66);
+  const poly = { type: 'Feature', geometry: { type: 'Polygon', coordinates: [MO] } };
+  const proj = d3.geoMercator().fitExtent([[10, 10], [w - 10, h - 10]], poly);
+  const pts = d.data.filter((r) => r.lon !== null && r.lon !== '' && r.lon !== undefined);
+  const rad = d3.scaleSqrt().domain([0, d3.max(pts, (r) => +r.clients) || 1]).range([3, Math.min(34, w / 12)]);
+  el.replaceChildren();
+  const svg = d3.select(el).append('svg').attr('width', w).attr('height', h).attr('viewBox', [0, 0, w, h]).attr('role', 'img')
+    .attr('aria-label', 'Map of Missouri with circles sized by unique clients per county: ' + pts.map((r) => r.county + ' ' + r.clients).join(', '));
+  svg.append('path').attr('d', d3.geoPath(proj)(poly)).style('fill', 'var(--color-border-line)').style('opacity', 0.55).style('stroke', 'var(--cds-chart-axis)').style('stroke-width', 1.2);
+  const tip = d3.select(el).append('div').attr('class', 'tip').style('display', 'none');
+  svg.selectAll('circle.c').data(pts.slice().sort((a, b) => b.clients - a.clients)).join('circle').attr('class', 'c')
+    .attr('cx', (r) => proj([+r.lon, +r.lat])[0]).attr('cy', (r) => proj([+r.lon, +r.lat])[1]).attr('r', (r) => rad(+r.clients))
+    .style('fill', '#2f6690').style('fill-opacity', 0.55).style('stroke', '#17324d').style('stroke-width', 1)
+    .on('mouseover mousemove', function (ev, r) { d3.select(this).style('fill-opacity', 0.85); tip.style('display', 'block').text(r.county + ': ' + fN(+r.clients) + ' clients, ' + fN(+r.services) + ' services'); })
+    .on('mouseout', function () { d3.select(this).style('fill-opacity', 0.55); tip.style('display', 'none'); });
+  svg.selectAll('text.l').data(pts.filter((r) => +r.clients >= 40)).join('text').attr('class', 'l')
+    .attr('x', (r) => proj([+r.lon, +r.lat])[0]).attr('y', (r) => proj([+r.lon, +r.lat])[1] + rad(+r.clients) + 12).attr('text-anchor', 'middle')
+    .style('font-size', '11px').style('fill', 'var(--color-fg)').text((r) => r.county);
+});
+
+tableDraw('t_cwsvc', 'cw_services', [T('program'), I('entries'), I('clients'), I('households'), M('dollars')], '<5');
+donutDraw('d_cwsvc', 'cw_services', { field: 'dollars', keys: ['program'], label: (r) => r.program, fmt: fM, aria: 'Dollar-formatted services by program', center: 'dollars', filter: (r) => +r.dollars >= 5000 && r.program !== 'Closed or prior-year programs' });
+barsDraw('b_cwtypes', 'cw_service_types', { field: 'entries', keys: ['service'], label: (r) => r.service, fmt: fN });
+
+dash._run();
+let _t; window.addEventListener('resize',()=>{clearTimeout(_t);_t=setTimeout(()=>dash._run(),150)});
+document.getElementById('asof').textContent='Data as of '+(window.DATA_AS_OF||'')+'. Counts and dollars only; counts under 5 are hidden.';
+</script>
+</body></html>
